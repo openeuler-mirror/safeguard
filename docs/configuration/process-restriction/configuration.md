@@ -43,13 +43,20 @@ In blacklist mode, process execution is allowed by default. The current process 
 In whitelist mode, process execution is denied by default. The `allow` list
 contains executable names, such as `bash` or `python3`.
 
+The LSM extracts the executable name from the full execution path before
+matching it against `allow`. For example, `/opt/application/bin/worker` is
+matched as `worker`, even when the directory path is long.
+
 !!! warning
 
-    The current LSM searches only the first 16 bytes of the execution path for
-    its last slash. If a later slash exists, the derived key may differ from the
-    executable basename, causing unexpected matches or blocks. Test actual paths
-    in monitor mode before enabling block mode; this limitation is not fixed by
-    the controller's generated list.
+    Matching uses at most the first 15 bytes of the executable name. Different
+    names sharing those bytes use the same whitelist entry. `allow` entries
+    must be 1–15 bytes long and cannot contain `/` or a NUL byte.
+
+    If the execution path cannot be read or its name cannot be extracted,
+    `monitor` mode permits execution and `block` denies it. An audit event is
+    emitted when ring-buffer space is available. Validate the policy in
+    monitor mode before enabling block mode.
 
 ## Configuration Map Structure
 
