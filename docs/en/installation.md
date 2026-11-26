@@ -30,7 +30,9 @@ CONFIG_DEBUG_INFO_BTF=y
 
 Check kernel compile flags via `/proc/config.gz` or `/boot/config-<kernel-version>`.
 
-Additionally, `CONFIG_LSM` must include `bpf`, and the runtime LSM order must also enable `bpf`. This can be controlled via the boot parameter:
+The active LSM list must include `bpf`. `CONFIG_LSM` supplies the default
+list; the `lsm=` boot parameter can override it. Preserve the other LSMs
+required by your system when adding `bpf`. For example:
 
 ```shell
 $ cat /etc/default/grub
@@ -39,15 +41,14 @@ GRUB_CMDLINE_LINUX="... lsm=lockdown,yama,apparmor,bpf"
 ...
 ```
 
-After modification, refresh the grub configuration for your distribution:
+After modification, regenerate the GRUB configuration using your
+distribution's instructions. On Debian or Ubuntu, use `sudo update-grub`;
+other distributions may use a different command and output path. Reboot,
+then verify the active list:
 
 ```shell
-sudo update-grub
-# or
-sudo update-grub2
+cat /sys/kernel/security/lsm
 ```
-
-Reboot the system after updating the grub configuration.
 
 ## Build from Source
 

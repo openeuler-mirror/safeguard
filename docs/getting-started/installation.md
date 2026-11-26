@@ -28,7 +28,9 @@ zgrep -E 'CONFIG_BPF_LSM|CONFIG_DEBUG_INFO_BTF' /proc/config.gz || \
   grep -E 'CONFIG_BPF_LSM|CONFIG_DEBUG_INFO_BTF' /boot/config-$(uname -r)
 ```
 
-Also, the active LSM list must contain `bpf`. This can be controlled by boot parameters as follows:
+The active LSM list must contain `bpf`. The `lsm=` boot parameter can
+override the default list; preserve the other LSMs required by your system.
+For example:
 
 ```shell
 $ cat /etc/default/grub
@@ -37,18 +39,12 @@ GRUB_CMDLINE_LINUX="... lsm=lockdown,yama,apparmor,bpf"
 ...
 ```
 
-After boot, confirm the active LSM list:
+Regenerate GRUB configuration using your distribution's instructions. Debian
+and Ubuntu provide `sudo update-grub`; other distributions may use a different
+command and output path. After reboot, confirm the active LSM list:
 
 ```shell
 cat /sys/kernel/security/lsm
-```
-
-Finally, refresh grub configuration with the command used by your distribution.
-
-```shell
-sudo update-grub
-# or
-sudo update-grub2
 ```
 
 ### Linux distributions and supported kernels

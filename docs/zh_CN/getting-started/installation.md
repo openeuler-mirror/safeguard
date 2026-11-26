@@ -54,17 +54,20 @@ CONFIG_BPF_EVENTS=y
 CONFIG_DEBUG_INFO_BTF=y
 ```
 
-`CONFIG_LSM` 必须包含 `bpf`，运行时 LSM 顺序也需要启用 `bpf`。可以通过以下引导参数进行控制：
+运行时 LSM 列表必须包含 `bpf`。`CONFIG_LSM` 提供默认列表，`lsm=`
+引导参数可以覆盖它；添加 `bpf` 时请保留系统所需的其他 LSM。例如：
 
 ```bash
 # /etc/default/grub
 GRUB_CMDLINE_LINUX="... lsm=lockdown,yama,apparmor,bpf"
 ```
 
-修改后刷新 grub 配置：
+修改后按发行版说明重新生成 GRUB 配置。Debian 或 Ubuntu 可执行
+`sudo update-grub`；其他发行版使用的命令及输出路径可能不同。
+重启后检查实际启用的 LSM：
 
 ```bash
-sudo update-grub
+cat /sys/kernel/security/lsm
 ```
 
 ### 编译步骤
