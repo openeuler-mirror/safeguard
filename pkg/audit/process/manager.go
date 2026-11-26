@@ -224,13 +224,18 @@ func (m *Manager) setAllowedProcessList() error {
 		return err
 	}
 
-	for _, proc := range m.config.RestrictedProcessConfig.Allow {
+	return writeAllowedProcessList(processMap, m.config.RestrictedProcessConfig.Allow)
+}
+
+func writeAllowedProcessList(processMap interface {
+	Update(unsafe.Pointer, unsafe.Pointer) error
+}, processes []string) error {
+	for _, proc := range processes {
 		// 截断进程名到16字节
 		key := byteToProcessKey([]byte(proc))
 		value := uint32(0) // BPF map value是u32
-		err = processMap.Update(unsafe.Pointer(&key[0]), unsafe.Pointer(&value))
-		if err != nil {
-			return err
+		if err := processMap.Update(unsafe.Pointer(&key[0]), unsafe.Pointer(&value)); err != nil {
+			return fmt.Errorf("write process.allow rule %q: %w", proc, err)
 		}
 	}
 
