@@ -169,9 +169,12 @@ Whether to enable. Default: \fIfalse\fP.
 .TP
 .B allow
 List of allowed process names (used in whitelist mode), for example \fIbash\fP.
-The current LSM searches only the first 16 path bytes for the last slash;
-later slashes can cause unexpected matches or blocks. Check paths in monitor
-mode before enabling blocking.
+The executable basename is extracted from the full execution path and matched
+using at most its first 15 bytes. Different names sharing those bytes match the
+same rule. Entries must be 1 to 15 bytes and contain neither slash nor NUL.
+If path extraction fails, monitor mode allows execution and block mode denies
+it. An audit event is emitted when ring-buffer space is available. Validate
+policies in monitor mode before blocking.
 .sp
 Note: Process blocking currently only takes effect when the global \fIpolicy\fP is \fIwhitelist\fP.
 .RE
