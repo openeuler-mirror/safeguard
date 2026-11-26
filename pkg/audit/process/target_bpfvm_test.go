@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"culinux/pkg/config"
 	"github.com/stretchr/testify/require"
@@ -35,6 +36,9 @@ func TestProcessContainerTargetVM(t *testing.T) {
 	require.NoError(t, err)
 	defer mod.Close()
 	mgr := &Manager{mod: mod, config: conf}
+	defer mgr.Close()
+	events := make(chan []byte, 8)
+	require.NoError(t, mgr.StartExecAudit(events, nil))
 	require.NoError(t, mgr.SetConfigToMap())
 	require.NoError(t, mgr.Attach())
 	require.NoError(t, exec.Command("/bin/probe").Run(), "host process should be allowed")
@@ -47,6 +51,18 @@ func TestProcessContainerTargetVM(t *testing.T) {
 	require.NoError(t, exec.Command("/bin/busybox", "true").Run())
 	require.NoError(t, exec.Command(filepath.Join(dir, "busybox"), "true").Run())
 	require.ErrorIs(t, exec.Command(filepath.Join(dir, "denied")).Run(), syscall.EPERM)
+	for i := 0; i < 3; i++ {
+		select {
+		case data := <-events:
+			event, err := parseExecEvent(data)
+			require.NoError(t, err)
+			if i == 2 {
+				require.Equal(t, "denied", strings.TrimRight(string(event.Comm[:]), "\x00"))
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("timed out waiting for blocked exec event")
+		}
+	}
 	// BusyBox reports an unknown applet only after the kernel allows exec.
 	require.IsType(t, &exec.ExitError{}, exec.Command(filepath.Join(dir, strings.Repeat("a", 255))).Run())
 }

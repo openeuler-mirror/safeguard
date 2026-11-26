@@ -100,7 +100,8 @@ int BPF_PROG(restricted_process_exit, struct bpf_raw_tracepoint_args *args) {
 }
 
 // 报告进程执行事件
-static __always_inline void report_process_exec_event(struct linux_binprm *bprm, __u8 action) {
+static __always_inline void report_process_exec_event(struct linux_binprm *bprm, __u8 action,
+                                                       const struct allowed_process_key *key, int valid_name) {
     struct process_exec_event *event;
 
     event = bpf_ringbuf_reserve(&process_exec_events, sizeof(*event), 0);
@@ -116,7 +117,10 @@ static __always_inline void report_process_exec_event(struct linux_binprm *bprm,
     event->action = action;
 
     BPF_CORE_READ_INTO(&event->nodename, current_task, nsproxy, uts_ns, name.nodename);
-    bpf_probe_read_kernel_str(event->comm, sizeof(event->comm), BPF_CORE_READ(bprm, filename));
+    if (valid_name)
+        __builtin_memcpy(event->comm, key->comm, sizeof(event->comm));
+    else
+        bpf_probe_read_kernel_str(event->comm, sizeof(event->comm), BPF_CORE_READ(bprm, filename));
     bpf_probe_read_kernel_str(&event->parent_comm, sizeof(event->parent_comm), &parent_task->comm);
 
     bpf_ringbuf_submit(event, 0);
@@ -197,11 +201,11 @@ int BPF_PROG(restricted_process_bprm_check, struct linux_binprm *bprm) {
     // 不在白名单中
     if (cfg->mode == MODE_MONITOR) {
         // monitor 模式：记录日志，不阻断
-        report_process_exec_event(bprm, 0);  // ACTION_MONITOR = 0
+        report_process_exec_event(bprm, 0, &key, valid_name);  // ACTION_MONITOR = 0
         return 0;
     } else {
         // block 模式：记录日志并阻断
-        report_process_exec_event(bprm, 1);  // ACTION_BLOCK = 1
+        report_process_exec_event(bprm, 1, &key, valid_name);  // ACTION_BLOCK = 1
         return -EPERM;
     }
 }
