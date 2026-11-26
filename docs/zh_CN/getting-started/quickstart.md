@@ -15,7 +15,9 @@ network:
       - 169.254.169.254/32
 ```
 
-此配置将以 monitor 模式监控网络访问，阻止对云元数据服务（169.254.169.254）的访问。
+此配置在 monitor 模式下记录命中拒绝规则的网络连接，不阻止访问。
+确认日志符合预期后，可切换到 block 模式阻止对云元数据地址
+（169.254.169.254）的连接。
 
 ## 启动 safeguard
 
@@ -25,12 +27,8 @@ sudo ./build/safeguard --config safeguard.yml
 
 ## 验证运行
 
-safeguard 启动后会输出日志，确认各模块已加载：
-
-```
-safeguard: network module enabled (mode=monitor, target=host)
-safeguard: BPF programs loaded successfully
-```
+safeguard 启动后，检查日志中的 `Start the network audit.` 消息，
+并检查访问云元数据地址时的网络审计事件。monitor 模式不会阻断连接。
 
 ## 切换到 block 模式
 
@@ -58,10 +56,10 @@ sudo ./build/safeguard --config safeguard.yml
 通过 controller 模块自动生成白名单配置：
 
 ```bash
-sudo ./build/safeguard controller generate --output whitelist.yaml
+sudo ./build/safeguard controller generate --output whitelist.yaml --report report.json
 ```
 
-应用白名单配置：
+生成后先检查 `report.json` 中的告警，再应用白名单配置：
 
 ```bash
 sudo ./build/safeguard --config whitelist.yaml
@@ -81,7 +79,7 @@ network:
     deny:
       - 169.254.169.254/32
 
-fileaccess:
+files:
   enable: true
   mode: monitor
   target: host
@@ -102,6 +100,10 @@ process:
     - ls
     - cat
 ```
+
+上述示例使用默认的 `blacklist` 全局策略；进程模块的 `allow` 列表
+仅在全局 `policy: whitelist` 时用于限制进程执行。切换全局策略前，
+需要同时检查网络和文件模块的白名单规则。
 
 ## 下一步
 
