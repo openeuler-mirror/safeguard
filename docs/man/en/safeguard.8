@@ -134,7 +134,10 @@ Whether to enable. Default: \fIfalse\fP.
 List of allowed file paths (used in whitelist mode). Paths must be absolute.
 .TP
 .B deny
-List of denied file paths (used in blacklist mode).
+List of denied file paths.
+The current path reconstruction examines at most 20 components or mount
+transitions. Deep paths can lose their leading directories, so a denied ancestor
+may not match even in block mode. Use additional access control for deep trees.
 .RE
 .sp
 .B mount

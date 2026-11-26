@@ -25,6 +25,15 @@ Check either example with `safeguard controller validate --config <path>` before
     PID 1's PID and mount namespaces. If the LSM cannot read the current mount
     namespace, the operation is allowed rather than blocked.
 
+!!! warning "Deep paths"
+
+    The current path reconstruction examines at most 20 components or mount
+    transitions. For deeper paths it can omit the leading directories. A
+    `deny` rule for an ancestor directory can therefore fail to match a file
+    below it, including in `block` mode. Do not rely on these file rules alone
+    to protect deep directory trees; use an additional access control until
+    complete-path handling is available.
+
 ## Policy Modes
 
 ### Blacklist Mode (Default)
