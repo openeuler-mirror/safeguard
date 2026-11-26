@@ -35,7 +35,9 @@ CIDR rules control network access based on IP address ranges. Both IPv4 and IPv6
 - `allow`: Connections matching these CIDRs are permitted
 - `deny`: Connections matching these CIDRs are blocked
 
-When `mode` is `block`, denied CIDR connections are blocked. When `mode` is `monitor`, all connections are logged.
+When `mode` is `block`, connections denied by the policy are blocked.
+In `monitor` mode they are allowed and reported when event delivery succeeds;
+connections permitted by the policy do not generate these denial events.
 
 ```yaml
 network:
@@ -108,12 +110,13 @@ Network restriction uses the following LSM hooks:
 
 ## Policy Modes
 
-When `policy: whitelist` is set in the top-level configuration:
+With top-level `policy: whitelist`, an IP address normally needs to match an
+allowed CIDR. A matching denied CIDR is still enforced unless an allowed
+command, UID, or GID provides an exception; that exception can also allow a
+denied address outside the CIDR allow list. A nonempty command, UID, or GID
+allow list also restricts that identity dimension.
 
-- `allow` lists are enforced (only listed items are permitted)
-- `deny` lists are ignored
-
-When `policy: blacklist` (default):
-
-- `deny` lists are enforced (listed items are blocked)
-- `allow` lists are used as exceptions to deny rules
+With `policy: blacklist` (the default), CIDRs are allowed unless denied. An
+allowed command, UID, or GID can exempt a denied CIDR. A matching command, UID,
+or GID deny rule still denies the operation; a CIDR allow entry does not exempt
+those identity deny rules.
