@@ -47,6 +47,12 @@ The LSM extracts the executable name from the full execution path before
 matching it against `allow`. For example, `/opt/application/bin/worker` is
 matched as `worker`, even when the directory path is long.
 
+A script executed directly via its shebang is checked by the script's name.
+When an interpreter is invoked explicitly, for example `sh script.sh`, the
+process rule checks the interpreter name instead; the script argument is not
+independently checked by the process execution rule. Apply file access rules
+separately if the interpreter's access to script files must be restricted.
+
 !!! warning
 
     Matching uses at most the first 15 bytes of the executable name. Different

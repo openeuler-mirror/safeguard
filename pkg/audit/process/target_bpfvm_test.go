@@ -66,3 +66,34 @@ func TestProcessContainerTargetVM(t *testing.T) {
 	// BusyBox reports an unknown applet only after the kernel allows exec.
 	require.IsType(t, &exec.ExitError{}, exec.Command(filepath.Join(dir, strings.Repeat("a", 255))).Run())
 }
+
+func TestProcessScriptExecVM(t *testing.T) {
+	if os.Getenv("SAFEGUARD_ISOLATED_BPF_VM") != "1" {
+		t.Skip("requires an isolated VM: attaches blocking LSM hooks")
+	}
+	dir := t.TempDir()
+	allowed := filepath.Join(dir, "myscript")
+	denied := filepath.Join(dir, "other")
+	for _, path := range []string{allowed, denied} {
+		require.NoError(t, os.WriteFile(path, []byte("#!/bin/busybox sh\nexit 0\n"), 0755))
+	}
+	conf := config.DefaultConfig()
+	conf.Policy = "whitelist"
+	conf.RestrictedProcessConfig.Enable = true
+	conf.RestrictedProcessConfig.Mode = "block"
+	conf.RestrictedProcessConfig.Allow = []string{"myscript"}
+	mod, err := setupBPFProgram(context.Background())
+	require.NoError(t, err)
+	defer mod.Close()
+	mgr := &Manager{mod: mod, config: conf}
+	defer mgr.Close()
+	require.NoError(t, mgr.SetConfigToMap())
+	require.NoError(t, mgr.Attach())
+	require.NoError(t, exec.Command(allowed).Run())
+	require.ErrorIs(t, exec.Command(denied).Run(), syscall.EPERM)
+	require.ErrorIs(t, exec.Command("/bin/busybox", "sh", allowed).Run(), syscall.EPERM)
+	conf.RestrictedProcessConfig.Allow = []string{"myscript", "busybox"}
+	require.NoError(t, mgr.SetConfigToMap())
+	require.NoError(t, exec.Command("/bin/busybox", "sh", denied).Run())
+	require.ErrorIs(t, exec.Command(denied).Run(), syscall.EPERM)
+}
