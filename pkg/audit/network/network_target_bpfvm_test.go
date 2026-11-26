@@ -7,6 +7,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -46,4 +47,41 @@ func TestNetworkContainerTargetVM(t *testing.T) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Cloneflags: syscall.CLONE_NEWNS}
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(out))
+}
+
+func TestNetworkWhitelistDenyCIDRVM(t *testing.T) {
+	if os.Getenv("SAFEGUARD_ISOLATED_BPF_VM") != "1" {
+		t.Skip("requires isolated VM")
+	}
+	conf := config.DefaultConfig()
+	conf.Policy = "whitelist"
+	conf.RestrictedNetworkConfig.Enable = true
+	conf.RestrictedNetworkConfig.Mode = "block"
+	conf.CIDR.Allow = []string{"127.0.0.0/8"}
+	conf.CIDR.Deny = []string{"127.0.0.1/32"}
+	mod, err := setupBPFProgram(context.Background())
+	require.NoError(t, err)
+	defer mod.Close()
+	mgr := &Manager{mod: mod, config: conf}
+	defer mgr.Close()
+	require.NoError(t, mgr.SetConfigToMap())
+	require.NoError(t, mgr.Attach())
+	connect := func(address [4]byte, want error) {
+		fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0)
+		require.NoError(t, err)
+		err = syscall.Connect(fd, &syscall.SockaddrInet4{Port: 54321, Addr: address})
+		syscall.Close(fd)
+		require.ErrorIs(t, err, want)
+	}
+	denied := [4]byte{127, 0, 0, 1}
+	connect(denied, syscall.EPERM)
+	connect([4]byte{127, 0, 0, 2}, syscall.ECONNREFUSED)
+	comm, err := os.ReadFile("/proc/self/comm")
+	require.NoError(t, err)
+	conf.Command.Allow = []string{strings.TrimSuffix(string(comm), "\n")}
+	require.NoError(t, mgr.SetConfigToMap())
+	connect(denied, syscall.ECONNREFUSED)
+	conf.UID.Deny = []uint{uint(os.Getuid())}
+	require.NoError(t, mgr.SetConfigToMap())
+	connect(denied, syscall.EPERM)
 }
