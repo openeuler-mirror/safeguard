@@ -3,14 +3,21 @@
 在安装 `INSTALL.md` 中列出的依赖后，或进入 Vagrant 虚拟机后，从仓库根目录执行构建。
 
 `make libbpf-static` 准备 vendored libbpf 静态库，`make build` 编译 eBPF 对象和 safeguard 二进制。
+Vagrant 将仓库根目录挂载到虚拟机的 `/vagrant`。
 
 ```bash
 $ vagrant ssh
 
-$ cd /vagrant/safeguard
+$ cd /vagrant
 $ make libbpf-static
 $ make build
 ```
+
+## 构建产物
+
+- `build/safeguard`：主程序。
+- `pkg/bpf/bytecode/*.bpf.o`：嵌入主程序的 eBPF 对象。
+- `output/libbpf.a`：libbpf 静态库。
 
 # 测试
 
