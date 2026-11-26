@@ -100,7 +100,7 @@ int BPF_PROG(restricted_process_exit, struct bpf_raw_tracepoint_args *args) {
 }
 
 // 报告进程执行事件
-static inline void report_process_exec_event(struct linux_binprm *bprm, __u8 action) {
+static __always_inline void report_process_exec_event(struct linux_binprm *bprm, __u8 action) {
     struct process_exec_event *event;
 
     event = bpf_ringbuf_reserve(&process_exec_events, sizeof(*event), 0);
@@ -122,29 +122,43 @@ static inline void report_process_exec_event(struct linux_binprm *bprm, __u8 act
     bpf_ringbuf_submit(event, 0);
 }
 
-// 从路径中提取文件名（basename）
-static inline void get_basename(const char *path, char *basename, size_t max_len) {
-    int i = 0, last_slash = -1;
+// 从完整路径提取文件名；按块定位路径末尾，再反向查找最后一个斜杠。
+static __always_inline int get_basename(const char *path, char *basename, size_t max_len) {
+    char chunk[64];
+    int end = -1;
 
-    // 找到最后一个 '/'
-    #pragma unroll
-    for (i = 0; i < TASK_COMM_LEN; i++) {
-        char c;
-        bpf_probe_read_kernel(&c, 1, &path[i]);
-        if (c == '\0') break;
-        if (c == '/') last_slash = i;
+    for (int block = 0; block < 66; block++) {
+        int offset = block * 63;
+        int length = bpf_probe_read_kernel_str(chunk, sizeof(chunk), path + offset);
+        if (length < 1)
+            return -1;
+        if (length < sizeof(chunk)) {
+            end = offset + length - 1;
+            break;
+        }
     }
+    if (end < 0)
+        return -1;
 
-    // 复制最后一个 '/' 之后的内容
-    int start = (last_slash >= 0) ? last_slash + 1 : 0;
-    #pragma unroll
-    for (i = 0; i < TASK_COMM_LEN; i++) {
+    // 文件系统的单个路径分量最多 255 字节。
+    int start = -1;
+    for (int i = 1; i <= 256; i++) {
+        int pos = end - i;
         char c;
-        bpf_probe_read_kernel(&c, 1, &path[start + i]);
-        basename[i] = c;
-        if (c == '\0') break;
+        if (pos < 0) {
+            start = 0;
+            break;
+        }
+        if (bpf_probe_read_kernel(&c, 1, path + pos) < 0)
+            return -1;
+        if (c == '/') {
+            start = pos + 1;
+            break;
+        }
     }
-    basename[TASK_COMM_LEN - 1] = '\0';
+    if (start < 0)
+        return -1;
+    return bpf_probe_read_kernel_str(basename, max_len, path + start) < 0 ? -1 : 0;
 }
 
 SEC("lsm/bprm_check_security")
@@ -174,9 +188,8 @@ int BPF_PROG(restricted_process_bprm_check, struct linux_binprm *bprm) {
     // 从完整路径提取文件名
     struct allowed_process_key key = {};
     const char *filename = BPF_CORE_READ(bprm, filename);
-    get_basename(filename, key.comm, sizeof(key.comm));
-
-    u32 *allowed = bpf_map_lookup_elem(&allowed_process_list, &key);
+    int valid_name = get_basename(filename, key.comm, sizeof(key.comm)) == 0;
+    u32 *allowed = valid_name ? bpf_map_lookup_elem(&allowed_process_list, &key) : NULL;
     if (allowed) {
         return 0;  // 在白名单中，允许
     }
