@@ -21,7 +21,12 @@ $ make build
 
 # 测试
 
+`make test/unit` 使用 CGO 标志和 race 检测运行默认 Go 测试集；
+`make test` 额外启用 `integration` 构建标签。两个目标都会通过
+`sudo` 运行测试。
+
 ```bash
+$ make test/unit
 $ make test
 ```
 
@@ -58,4 +63,6 @@ $ make build
 
 ## 交叉编译
 
-暂不支持交叉编译，safeguard 需要在目标架构上编译。
+Makefile 根据构建主机确定 BPF 目标架构，并使用主机 C 工具链和内核 BTF。
+仅设置 `GOARCH` 不能提供交叉编译工具链；除非已准备并验证完整的
+交叉编译环境，否则请在目标架构上构建。

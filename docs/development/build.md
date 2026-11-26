@@ -20,19 +20,17 @@ The `Makefile` provides the following targets:
 |--------|-------------|
 | `libbpf-static` | Build the vendored libbpf as a static archive (`output/libbpf.a`) |
 | `build` | Compile eBPF objects and the Go binary |
-| `test` | Run all Go tests (excluding audit packages that require CGO) |
-| `test-cgo` | Run all tests including audit packages with CGO flags |
-| `clean` | Remove build artifacts and the output directory |
-| `install` | Install the safeguard binary to `/usr/local/bin` |
+| `build-static` | Build the binary with static linking |
+| `test/unit` | Run the default Go test set with race detection and CGO flags |
+| `test` | Run the Go test set with the `integration` tag, race detection, and CGO flags |
+| `clean` | Remove generated eBPF objects, build artifacts, and the output directory |
 
 ## Cross-Compilation
 
-To build for a specific architecture, set the `GOARCH` environment variable:
-
-```shell
-$ GOARCH=amd64 make build
-$ GOARCH=arm64 make build
-```
+The Makefile derives the BPF target architecture from the build host and uses
+its C toolchain and kernel BTF. Setting `GOARCH` alone does not provide a
+cross-compilation toolchain. Build on the target architecture unless a complete
+cross-compilation environment has been prepared and validated.
 
 ## Build Output
 
@@ -46,10 +44,10 @@ After a successful build, the generated files include:
 
 The build requires the following tools and libraries:
 
-- Go >= 1.21
+- Go (the module declares Go 1.17)
 - clang/llvm (for compiling BPF programs)
 - libelf-dev and zlib1g-dev
-- bpftool (for generating BPF skeletons)
+- bpftool (for generating `vmlinux.h` from kernel BTF)
 - make and gcc
 
 See `INSTALL.md` for detailed installation instructions for each distribution.
