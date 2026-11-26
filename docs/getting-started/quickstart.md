@@ -9,16 +9,8 @@ network:
   mode: block
   target: host
   cidr:
-    allow:
-      - 0.0.0.0/0
-  domain:
     deny:
-      - example.com
-  command:
-    allow:
-      - systemd-resolved
-      - curl
-      - safeguard
+      - 169.254.169.254/32
 files:
   enable: true
   mode: block
@@ -26,16 +18,15 @@ files:
   allow:
     - '/'
   deny:
-    - '/etc/passwd'
+    - '/tmp/safeguard-demo/secret'
 log:
   format: json
 ```
 
 This configuration file sets the following limits:
 
-- Block access to example.com
-- Allow access from commands listed in `command.allow`, such as `curl`
-- Block access to `/etc/passwd`
+- Block connections to `169.254.169.254`
+- Block access to `/tmp/safeguard-demo/secret`
 
 For more information for configurations, see [here](../configuration/network-restriction/configuration.md).
 
@@ -56,9 +47,12 @@ $ make libbpf-static
 $ make build
 ```
 
-Run safeguard with the local configuration file created above:
+Create the demonstration file before starting safeguard, then run it with the
+local configuration file created above:
 
 ```shell
+$ mkdir -p /tmp/safeguard-demo
+$ printf 'demo\n' > /tmp/safeguard-demo/secret
 $ sudo ./build/safeguard --config quickstart.yaml
 ```
 
