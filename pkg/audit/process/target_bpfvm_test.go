@@ -7,6 +7,8 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -18,11 +20,17 @@ func TestProcessContainerTargetVM(t *testing.T) {
 	if os.Getenv("SAFEGUARD_ISOLATED_BPF_VM") != "1" {
 		t.Skip("requires an isolated VM: attaches blocking LSM hooks")
 	}
+	dir := filepath.Join(t.TempDir(), "long", "directory", "path")
+	require.NoError(t, os.MkdirAll(dir, 0755))
+	for _, name := range []string{"busybox", "denied", strings.Repeat("a", 255)} {
+		require.NoError(t, os.Symlink("/bin/busybox", filepath.Join(dir, name)))
+	}
 	conf := config.DefaultConfig()
 	conf.Policy = "whitelist"
 	conf.RestrictedProcessConfig.Enable = true
 	conf.RestrictedProcessConfig.Mode = "block"
 	conf.RestrictedProcessConfig.Target = "container"
+	conf.RestrictedProcessConfig.Allow = []string{"busybox", strings.Repeat("a", 15)}
 	mod, err := setupBPFProgram(context.Background())
 	require.NoError(t, err)
 	defer mod.Close()
@@ -36,4 +44,9 @@ func TestProcessContainerTargetVM(t *testing.T) {
 	conf.RestrictedProcessConfig.Target = "host"
 	require.NoError(t, mgr.SetConfigToMap())
 	require.ErrorIs(t, exec.Command("/bin/probe").Run(), syscall.EPERM, "host target should enforce")
+	require.NoError(t, exec.Command("/bin/busybox", "true").Run())
+	require.NoError(t, exec.Command(filepath.Join(dir, "busybox"), "true").Run())
+	require.ErrorIs(t, exec.Command(filepath.Join(dir, "denied")).Run(), syscall.EPERM)
+	// BusyBox reports an unknown applet only after the kernel allows exec.
+	require.IsType(t, &exec.ExitError{}, exec.Command(filepath.Join(dir, strings.Repeat("a", 255))).Run())
 }
