@@ -89,7 +89,7 @@ vagrant ssh
 Inside the VM, build and test:
 
 ```shell
-cd /vagrant/safeguard
+cd /vagrant
 make libbpf-static
 make build
 make test

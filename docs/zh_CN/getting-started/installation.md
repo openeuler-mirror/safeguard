@@ -87,7 +87,7 @@ sudo ./build/safeguard --config config/safeguard.yml
 git clone --recursive https://atomgit.com/openeuler/safeguard.git && cd safeguard
 vagrant up && vagrant reload
 vagrant ssh
-cd /vagrant/safeguard
+cd /vagrant
 make libbpf-static
 make build
 ```

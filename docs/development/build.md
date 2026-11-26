@@ -2,11 +2,12 @@
 
 Run the build from the repository root after installing the dependencies listed in `INSTALL.md` or after entering the Vagrant VM.
 `make libbpf-static` prepares the vendored libbpf archive, and `make build` compiles the eBPF objects and the safeguard binary.
+Vagrant mounts the repository root at `/vagrant` inside the VM.
 
 ```shell
 $ vagrant ssh
 
-$ cd /vagrant/safeguard
+$ cd /vagrant
 $ make libbpf-static
 $ make build
 ```
@@ -35,11 +36,11 @@ $ GOARCH=arm64 make build
 
 ## Build Output
 
-After a successful build, the following files are placed in the `output/` directory:
+After a successful build, the generated files include:
 
-- `safeguard` — The main binary
-- `*.bpf.o` — Compiled eBPF object files
-- `libbpf.a` — Static libbpf archive
+- `build/safeguard` — The main binary
+- `pkg/bpf/bytecode/*.bpf.o` — Compiled eBPF object files embedded in the binary
+- `output/libbpf.a` — Static libbpf archive
 
 ## Build Dependencies
 

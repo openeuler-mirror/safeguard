@@ -52,7 +52,7 @@ $ sudo apt install golang clang llvm libelf-dev zlib1g-dev linux-tools-common
 2. Build libbpf: `make libbpf-static`
 3. Build the project: `make build`
 4. Run tests: `make test`
-5. Run the binary: `sudo ./output/safeguard --config config/safeguard.yml`
+5. Run the binary: `sudo ./build/safeguard --config config/safeguard.yml`
 
 ## IDE Configuration
 
