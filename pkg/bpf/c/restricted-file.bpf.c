@@ -197,7 +197,7 @@ int BPF_PROG(restricted_file_open, struct file *file)
 SEC("lsm/file_truncate")
 int BPF_PROG(restricted_file_truncate, struct file *file)
 {
-	PROG_CODE(0)
+	PROG_CODE(5)
 }
 
 SEC("lsm/path_unlink")
@@ -219,6 +219,7 @@ int BPF_PROG(restricted_path_rename, const struct path *old_dir, struct dentry *
 	struct file_open_audit_event *event = get_event();
 	if (event == NULL) return 0;
 	get_file_info(event);
+	event->operation = 6;
 	struct inode *inode = NULL;
 	if (!BPF_CORE_READ_INTO(&inode, new_dentry, d_inode)) {
 		if (!inode) {
