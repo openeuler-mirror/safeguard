@@ -5,8 +5,6 @@
 #include <bpf/bpf_tracing.h>
 #include <linux/errno.h>
 
-#define BPFCON_MAX_PROCESSES 10240
-
 // 进程执行审计事件
 struct process_exec_event {
     __u32 pid;
@@ -38,8 +36,6 @@ struct {
     __uint(max_entries, 256 * 1024);
 } process_exec_events SEC(".maps");
 
-BPF_HASH(processes, u32, struct process_info, BPFCON_MAX_PROCESSES);
-
 struct allowed_process_key
 {
   char comm[TASK_COMM_LEN];
@@ -63,21 +59,10 @@ static inline void get_process_info(struct process_info *info) {
     bpf_probe_read_kernel_str(&info->parent_comm, sizeof(info->parent_comm), &parent_task->comm);
 }
 
-static __always_inline struct process_info *
-add_process_to_map(struct process_info *info)
-{
-    bpf_map_update_elem(&processes, &info->pid, info, BPF_NOEXIST);
-    struct process_info *process = bpf_map_lookup_elem(&processes, &info->pid);
-    if (!process)
-        return NULL;
-    return process;
-}
-
 SEC("tracepoint/sched/sched_process_fork")
 int BPF_PROG(restricted_process_fork, struct bpf_raw_tracepoint_args *args) {
     struct process_info info = {};
     get_process_info(&info);
-    add_process_to_map(&info);
     bpf_perf_event_output(ctx, &process_events, BPF_F_CURRENT_CPU, &info, sizeof(info));
     return 0;
 }
@@ -86,16 +71,7 @@ SEC("tracepoint/sched/sched_process_exec")
 int BPF_PROG(restricted_process_exec, struct bpf_raw_tracepoint_args *args) {
     struct process_info info = {};
     get_process_info(&info);
-    add_process_to_map(&info);
     bpf_perf_event_output(ctx, &process_events, BPF_F_CURRENT_CPU, &info, sizeof(info));
-    return 0;
-}
-
-SEC("tracepoint/sched/sched_process_exit")
-int BPF_PROG(restricted_process_exit, struct bpf_raw_tracepoint_args *args) {
-
-    u32 pid = (u32)(bpf_get_current_pid_tgid() >> 32);
-    bpf_map_delete_elem(&processes, &pid);
     return 0;
 }
 
