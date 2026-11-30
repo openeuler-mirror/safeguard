@@ -15,6 +15,19 @@ When file rules are loaded, trailing `/` characters are removed except for the r
 
 Set `enable: true` before applying the policy. If `enable` is omitted, safeguard keeps the file access restriction module disabled even when `mode`, `policy`, `allow`, or `deny` are configured.
 Use `monitor` mode first when validating a new file access policy, then switch to `block` after the required paths are confirmed.
+
+### Audit operations
+
+File restriction events include an `Operation` field. The active hooks report
+`open`, `receive`, `truncate`, `unlink`, `rmdir`, or `rename`. `receive` denotes
+receipt of a file descriptor, not a path open. Events report policy denials,
+or decisions that would deny access in monitor mode; they do not establish
+whether the overall system call later succeeds.
+
+For a rename event, `Path` identifies the path responsible for the denial, while
+`SourcePath` and `DestinationPath` identify both endpoints. `DestinationState`
+and `DestinationInode` describe the target entry at the time of the hook;
+the inode is meaningful only when the state is `present`.
 Check either example with `safeguard controller validate --config <path>` before applying it.
 
 !!! warning

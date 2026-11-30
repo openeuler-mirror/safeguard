@@ -38,5 +38,7 @@ func TestNewAuditLog_RenamePaths(t *testing.T) {
 	assert.Equal(t, "rmdir", fileOperation(2))
 	assert.Equal(t, "open", fileOperation(3))
 	assert.Equal(t, "receive", fileOperation(4))
+	assert.Equal(t, "truncate", fileOperation(5))
+	assert.Equal(t, "rename", fileOperation(6))
 	assert.Equal(t, "unknown", fileOperation(0))
 }

@@ -175,6 +175,10 @@ func fileOperation(operation uint32) string {
 		return "open"
 	case 4:
 		return "receive"
+	case 5:
+		return "truncate"
+	case 6:
+		return "rename"
 	default:
 		return "unknown"
 	}
