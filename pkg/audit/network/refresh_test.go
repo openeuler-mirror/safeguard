@@ -18,6 +18,28 @@ type refreshFailure struct{ err error }
 
 func (r refreshFailure) Resolve(string, uint16) (*DNSAnswer, error) { return nil, r.err }
 
+type recordingFailure struct{ types []uint16 }
+
+func (r *recordingFailure) Resolve(_ string, kind uint16) (*DNSAnswer, error) {
+	r.types = append(r.types, kind)
+	return nil, errors.New("unavailable")
+}
+
+func TestInitialDomainResolutionTriesIPv6AfterIPv4Failure(t *testing.T) {
+	for _, allow := range []bool{false, true} {
+		cfg := config.DefaultConfig()
+		if allow {
+			cfg.RestrictedNetworkConfig.Domain.Allow = []string{"example.test"}
+		} else {
+			cfg.RestrictedNetworkConfig.Domain.Deny = []string{"example.test"}
+		}
+		resolver := &recordingFailure{}
+		mgr := Manager{config: cfg, dnsResolver: resolver}
+		require.NoError(t, mgr.initDomainList())
+		require.Equal(t, []uint16{dns.TypeA, dns.TypeAAAA}, resolver.types)
+	}
+}
+
 func TestDNSRefreshErrors(t *testing.T) {
 	cause := errors.New("upstream unavailable")
 	mgr := Manager{dnsResolver: refreshFailure{cause}}
