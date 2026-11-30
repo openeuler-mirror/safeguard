@@ -22,6 +22,7 @@ func TestNewAuditLog_BlockedEvent(t *testing.T) {
 
 func TestNewAuditLog_RenamePaths(t *testing.T) {
 	var event auditLog
+	event.DestinationInode, event.DestinationState = 123, 2
 	copy(event.Path[:], "/blocked/old")
 	copy(event.SourcePath[:], "/blocked/old")
 	copy(event.DestinationPath[:], "/allowed/new")
@@ -29,4 +30,8 @@ func TestNewAuditLog_RenamePaths(t *testing.T) {
 	assert.Equal(t, "/blocked/old", result.Path)
 	assert.Equal(t, "/blocked/old", result.SourcePath)
 	assert.Equal(t, "/allowed/new", result.DestinationPath)
+	assert.Equal(t, uint64(123), result.DestinationInode)
+	assert.Equal(t, "present", result.DestinationState)
+	assert.Equal(t, "absent", destinationState(1))
+	assert.Equal(t, "unknown", destinationState(0))
 }
