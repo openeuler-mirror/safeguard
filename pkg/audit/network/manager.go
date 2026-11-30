@@ -293,7 +293,7 @@ func (m *Manager) setAllowedCommandList() error {
 
 	for _, c := range m.config.RestrictedNetworkConfig.Command.Allow {
 		key := byteToKey([]byte(c))
-		err = helpers.UpdateUint32MapValue(commands, key)
+		err = writeNetworkRule(commands, key, "command.allow", c)
 		if err != nil {
 			return err
 		}
@@ -310,7 +310,7 @@ func (m *Manager) setDeniedCommandList() error {
 
 	for _, c := range m.config.RestrictedNetworkConfig.Command.Deny {
 		key := byteToKey([]byte(c))
-		err = helpers.UpdateUint32MapValue(commands, key)
+		err = writeNetworkRule(commands, key, "command.deny", c)
 		if err != nil {
 			return err
 		}
@@ -326,7 +326,7 @@ func (m *Manager) setAllowedUIDList() error {
 	}
 	for _, uid := range m.config.RestrictedNetworkConfig.UID.Allow {
 		key := uintToKey(uid)
-		err = helpers.UpdateUint32MapValue(uids, key)
+		err = writeNetworkRule(uids, key, "uid.allow", uid)
 		if err != nil {
 			return err
 		}
@@ -342,7 +342,7 @@ func (m *Manager) setDeniedUIDList() error {
 	}
 	for _, uid := range m.config.RestrictedNetworkConfig.UID.Deny {
 		key := uintToKey(uid)
-		err = helpers.UpdateUint32MapValue(uids, key)
+		err = writeNetworkRule(uids, key, "uid.deny", uid)
 		if err != nil {
 			return err
 		}
@@ -358,7 +358,7 @@ func (m *Manager) setAllowedGIDList() error {
 	}
 	for _, gid := range m.config.RestrictedNetworkConfig.GID.Allow {
 		key := uintToKey(gid)
-		err = helpers.UpdateUint32MapValue(gids, key)
+		err = writeNetworkRule(gids, key, "gid.allow", gid)
 		if err != nil {
 			return err
 		}
@@ -374,12 +374,23 @@ func (m *Manager) setDeniedGIDList() error {
 	}
 	for _, gid := range m.config.RestrictedNetworkConfig.GID.Deny {
 		key := uintToKey(gid)
-		err = helpers.UpdateUint32MapValue(gids, key)
+		err = writeNetworkRule(gids, key, "gid.deny", gid)
 		if err != nil {
 			return err
 		}
 	}
 
+	return nil
+}
+
+func writeNetworkRule(m interface {
+	KeySize() int
+	ValueSize() int
+	Update(unsafe.Pointer, unsafe.Pointer) error
+}, key []byte, kind string, rule interface{}) error {
+	if err := helpers.UpdateUint32MapValue(m, key); err != nil {
+		return fmt.Errorf("write network.%s rule %v: %w", kind, rule, err)
+	}
 	return nil
 }
 
