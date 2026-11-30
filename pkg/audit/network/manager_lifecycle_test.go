@@ -35,6 +35,23 @@ func TestNetworkRuleWriteError(t *testing.T) {
 	}
 }
 
+func TestNetworkCIDRWriteError(t *testing.T) {
+	want := errors.New("map full")
+	for _, cidr := range []string{"192.0.2.0/24", "2001:db8::/32"} {
+		addr, err := cidrToBPFMapKey(cidr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = writeNetworkCIDR(failingNetworkRuleMap{want}, addr, "denied_cidr")
+		if !errors.Is(err, want) || !strings.Contains(err.Error(), cidr) || !strings.Contains(err.Error(), "denied_cidr") {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if err := writeNetworkCIDR(failingNetworkRuleMap{}, addr, "allowed_cidr"); err != nil {
+			t.Fatalf("successful write: %v", err)
+		}
+	}
+}
+
 func (*networkConfigProbe) KeySize() int   { return 4 }
 func (*networkConfigProbe) ValueSize() int { return MAP_SIZE }
 func (p *networkConfigProbe) Update(_, value unsafe.Pointer) error {
