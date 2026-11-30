@@ -321,7 +321,7 @@ func (mgr *Manager) AsyncResolve() {
 }
 
 func logRefreshError(ctx context.Context, err error) {
-	if err != nil && !(ctx.Err() != nil && errors.Is(err, ctx.Err())) {
+	if err != nil && !(ctx != nil && ctx.Err() != nil && errors.Is(err, ctx.Err())) {
 		log.Error(err)
 	}
 }

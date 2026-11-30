@@ -454,7 +454,7 @@ func (m *Manager) initDomainList() error {
 		answer, err = m.ResolveAddressv6(domain)
 		if err != nil {
 			log.Debug(fmt.Sprintf("%s (AAAA) resolve failed. %s\n", domain, err))
-			warnUnresolvedDomain(domain, ipv4Err, err)
+			warnUnresolvedDomain(m.dnsContext, domain, ipv4Err, err)
 			continue
 		}
 
@@ -480,7 +480,7 @@ func (m *Manager) initDomainList() error {
 		answer, err = m.ResolveAddressv6(domain)
 		if err != nil {
 			log.Debug(fmt.Sprintf("%s (AAAA) resolve failed. %s\n", domain, err))
-			warnUnresolvedDomain(domain, ipv4Err, err)
+			warnUnresolvedDomain(m.dnsContext, domain, ipv4Err, err)
 			continue
 		}
 
@@ -494,7 +494,10 @@ func (m *Manager) initDomainList() error {
 	return nil
 }
 
-func warnUnresolvedDomain(domain string, ipv4Err, ipv6Err error) {
+func warnUnresolvedDomain(ctx context.Context, domain string, ipv4Err, ipv6Err error) {
+	if ctx != nil && ctx.Err() != nil {
+		return
+	}
 	if ipv4Err != nil && ipv6Err != nil {
 		log.Logger.Warnf("network domain %q has no resolved addresses at startup (A: %v; AAAA: %v)", domain, ipv4Err, ipv6Err)
 	}

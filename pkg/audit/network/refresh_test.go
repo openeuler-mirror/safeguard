@@ -51,11 +51,16 @@ func TestUnresolvedDomainWarning(t *testing.T) {
 	backend.SetOutput(&output)
 	log.Logger = logrus.NewEntry(backend)
 	failure := errors.New("unavailable")
-	warnUnresolvedDomain("example.test", failure, nil)
+	warnUnresolvedDomain(context.Background(), "example.test", failure, nil)
 	require.Empty(t, output.String())
-	warnUnresolvedDomain("example.test", failure, failure)
+	warnUnresolvedDomain(context.Background(), "example.test", failure, failure)
 	require.Contains(t, output.String(), "example.test")
 	require.Contains(t, output.String(), "no resolved addresses")
+	output.Reset()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	warnUnresolvedDomain(ctx, "example.test", context.Canceled, context.Canceled)
+	require.Empty(t, output.String())
 }
 
 func TestDNSRefreshErrorLogging(t *testing.T) {
@@ -69,6 +74,9 @@ func TestDNSRefreshErrorLogging(t *testing.T) {
 	cancel()
 	logRefreshError(ctx, context.Canceled)
 	require.Empty(t, output.String())
+	logRefreshError(nil, errors.New("proxy failure"))
+	require.Contains(t, output.String(), "proxy failure")
+	output.Reset()
 	logRefreshError(context.Background(), context.Canceled)
 	require.Contains(t, output.String(), "context canceled")
 	output.Reset()
