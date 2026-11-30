@@ -205,7 +205,7 @@ func (l *RestrictedNetworkLog) Info() {
 }
 
 func (l *RestrictedFileAccessLog) Info() {
-	Logger.WithFields(logrus.Fields{
+	fields := logrus.Fields{
 		"Module":   l.Module,
 		"Action":   l.Action,
 		"Hostname": l.Hostname,
@@ -219,15 +219,18 @@ func (l *RestrictedFileAccessLog) Info() {
 				return u.Username
 			}
 		}(l.UID),
-		"Comm":             l.Comm,
-		"ParentComm":       l.ParentComm,
-		"Path":             l.Path,
-		"SourcePath":       l.SourcePath,
-		"DestinationPath":  l.DestinationPath,
-		"DestinationInode": l.DestinationInode,
-		"DestinationState": l.DestinationState,
-		"Operation":        l.Operation,
-	}).Info("File access is trapped in th filter.")
+		"Comm":       l.Comm,
+		"ParentComm": l.ParentComm,
+		"Path":       l.Path,
+		"Operation":  l.Operation,
+	}
+	if l.Operation == "rename" {
+		fields["SourcePath"] = l.SourcePath
+		fields["DestinationPath"] = l.DestinationPath
+		fields["DestinationInode"] = l.DestinationInode
+		fields["DestinationState"] = l.DestinationState
+	}
+	Logger.WithFields(fields).Info("File access is trapped in th filter.")
 }
 
 func (l *RestrictedMountLog) Info() {
