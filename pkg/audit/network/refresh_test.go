@@ -1,6 +1,7 @@
 package network
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"math/rand"
@@ -9,8 +10,10 @@ import (
 	"time"
 
 	"culinux/pkg/config"
+	log "culinux/pkg/log"
 
 	"github.com/miekg/dns"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/require"
 )
 
@@ -38,6 +41,21 @@ func TestInitialDomainResolutionTriesIPv6AfterIPv4Failure(t *testing.T) {
 		require.NoError(t, mgr.initDomainList())
 		require.Equal(t, []uint16{dns.TypeA, dns.TypeAAAA}, resolver.types)
 	}
+}
+
+func TestUnresolvedDomainWarning(t *testing.T) {
+	previous := log.Logger
+	t.Cleanup(func() { log.Logger = previous })
+	var output bytes.Buffer
+	backend := logrus.New()
+	backend.SetOutput(&output)
+	log.Logger = logrus.NewEntry(backend)
+	failure := errors.New("unavailable")
+	warnUnresolvedDomain("example.test", failure, nil)
+	require.Empty(t, output.String())
+	warnUnresolvedDomain("example.test", failure, failure)
+	require.Contains(t, output.String(), "example.test")
+	require.Contains(t, output.String(), "no resolved addresses")
 }
 
 func TestDNSRefreshErrors(t *testing.T) {
