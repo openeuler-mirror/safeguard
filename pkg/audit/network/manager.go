@@ -559,13 +559,19 @@ func (m *Manager) cidrListDeleteKey(mapName string, key []byte) error {
 func (m *Manager) cidrListUpdate(addr IPAddress, mapName string) error {
 	cidr_list, err := m.mod.GetMap(mapName)
 	if err != nil {
-		return err
+		return fmt.Errorf("open network CIDR map %s: %w", mapName, err)
 	}
+	return writeNetworkCIDR(cidr_list, addr, mapName)
+}
+
+func writeNetworkCIDR(m interface {
+	Update(unsafe.Pointer, unsafe.Pointer) error
+}, addr IPAddress, mapName string) error {
 	value := uint8(0)
 	// NOTE: Slices and arrays are supported but references should be passed to the first element in the slice or array.
-	err = cidr_list.Update(unsafe.Pointer(&addr.key[0]), unsafe.Pointer(&value))
-	if err != nil {
-		return err
+	if err := m.Update(unsafe.Pointer(&addr.key[0]), unsafe.Pointer(&value)); err != nil {
+		network := net.IPNet{IP: addr.address, Mask: addr.cidrMask}
+		return fmt.Errorf("write network CIDR %s to %s: %w", network.String(), mapName, err)
 	}
 	return nil
 }
