@@ -147,7 +147,7 @@ func (m *Manager) setAllowedFileAccessMap() error {
 		key := uint32(i)
 		value := make([]byte, PATH_MAX)
 		copy(value, helpers.NormalizeRulePath(path))
-		err = map_allowed_files.Update(unsafe.Pointer(&key), unsafe.Pointer(&value[0]))
+		err = updateFileRule(map_allowed_files, &key, value, "allow", path)
 		if err != nil {
 			return err
 		}
@@ -172,9 +172,7 @@ func (m *Manager) setDeniedFileAccessMap() error {
 		value := make([]byte, PATH_MAX)
 		copy(value, helpers.NormalizeRulePath(path))
 
-		keyPtr := unsafe.Pointer(&key)
-		valuePtr := unsafe.Pointer(&value[0])
-		err = map_denied_files.Update(keyPtr, valuePtr)
+		err = updateFileRule(map_denied_files, &key, value, "deny", path)
 		if err != nil {
 			return err
 		}
@@ -194,6 +192,15 @@ func (m *Manager) setDeniedFileAccessMap() error {
 	}
 	*/
 
+	return nil
+}
+
+func updateFileRule(m interface {
+	Update(unsafe.Pointer, unsafe.Pointer) error
+}, key *uint32, value []byte, kind, path string) error {
+	if err := m.Update(unsafe.Pointer(key), unsafe.Pointer(&value[0])); err != nil {
+		return fmt.Errorf("write files.%s rule %q: %w", kind, path, err)
+	}
 	return nil
 }
 

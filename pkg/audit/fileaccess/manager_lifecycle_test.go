@@ -15,6 +15,24 @@ type fileConfigProbe struct {
 	value  [ConfigKeySize]byte
 }
 
+type failingFileRuleMap struct{ err error }
+
+func (m failingFileRuleMap) Update(_, _ unsafe.Pointer) error { return m.err }
+
+func TestFileRuleWriteError(t *testing.T) {
+	want := errors.New("map full")
+	key := uint32(0)
+	for _, kind := range []string{"allow", "deny"} {
+		err := updateFileRule(failingFileRuleMap{want}, &key, make([]byte, PATH_MAX), kind, "/example")
+		if !errors.Is(err, want) || !strings.Contains(err.Error(), "files."+kind) || !strings.Contains(err.Error(), "/example") {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	if err := updateFileRule(failingFileRuleMap{}, &key, make([]byte, PATH_MAX), "allow", "/example"); err != nil {
+		t.Fatalf("successful write: %v", err)
+	}
+}
+
 func (*fileConfigProbe) KeySize() int   { return 4 }
 func (*fileConfigProbe) ValueSize() int { return ConfigKeySize }
 func (p *fileConfigProbe) Update(_, value unsafe.Pointer) error {
