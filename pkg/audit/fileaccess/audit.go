@@ -38,6 +38,7 @@ type auditLog struct {
 	UID              uint32
 	Ret              int32
 	DestinationState uint32
+	Operation        uint32
 	Nodename         [NEW_UTS_LEN + 1]byte
 	Command          [TASK_COMM_LEN]byte
 	ParentCommand    [TASK_COMM_LEN]byte
@@ -158,9 +159,21 @@ func newAuditLog(event auditLog) log.RestrictedFileAccessLog {
 		DestinationPath:  pathToString(event.DestinationPath),
 		DestinationInode: event.DestinationInode,
 		DestinationState: destinationState(event.DestinationState),
+		Operation:        fileOperation(event.Operation),
 	}
 
 	return fileAccessLog
+}
+
+func fileOperation(operation uint32) string {
+	switch operation {
+	case 1:
+		return "unlink"
+	case 2:
+		return "rmdir"
+	default:
+		return "unknown"
+	}
 }
 
 func destinationState(state uint32) string {
