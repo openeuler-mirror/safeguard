@@ -58,6 +58,24 @@ func TestUnresolvedDomainWarning(t *testing.T) {
 	require.Contains(t, output.String(), "no resolved addresses")
 }
 
+func TestDNSRefreshErrorLogging(t *testing.T) {
+	previous := log.Logger
+	t.Cleanup(func() { log.Logger = previous })
+	var output bytes.Buffer
+	backend := logrus.New()
+	backend.SetOutput(&output)
+	log.Logger = logrus.NewEntry(backend)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	logRefreshError(ctx, context.Canceled)
+	require.Empty(t, output.String())
+	logRefreshError(context.Background(), context.Canceled)
+	require.Contains(t, output.String(), "context canceled")
+	output.Reset()
+	logRefreshError(ctx, errors.New("upstream unavailable"))
+	require.Contains(t, output.String(), "upstream unavailable")
+}
+
 func TestDNSRefreshErrors(t *testing.T) {
 	cause := errors.New("upstream unavailable")
 	mgr := Manager{dnsResolver: refreshFailure{cause}}
