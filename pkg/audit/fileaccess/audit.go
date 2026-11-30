@@ -171,6 +171,10 @@ func fileOperation(operation uint32) string {
 		return "unlink"
 	case 2:
 		return "rmdir"
+	case 3:
+		return "open"
+	case 4:
+		return "receive"
 	default:
 		return "unknown"
 	}
