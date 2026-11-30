@@ -162,11 +162,12 @@ static __always_inline int get_path_perm(struct file_open_audit_event *event, co
 	return get_perm(event);
 }
 
-#define PROG_CODE \
+#define PROG_CODE(OPERATION) \
 		int ret = 0; \
 	    struct file_open_audit_event *event = get_event(); \
 	    if (event == NULL) { return 0; } \
 	    get_file_info(event); \
+	    event->operation = OPERATION; \
 	    ret = get_file_perm(event, file); \
 	    event->ret = ret; \
 	    if (ret != 0) \
@@ -190,13 +191,13 @@ static __always_inline int get_path_perm(struct file_open_audit_event *event, co
 SEC("lsm/file_open")
 int BPF_PROG(restricted_file_open, struct file *file)
 {
-	PROG_CODE
+	PROG_CODE(3)
 }
 
 SEC("lsm/file_truncate")
 int BPF_PROG(restricted_file_truncate, struct file *file)
 {
-	PROG_CODE
+	PROG_CODE(0)
 }
 
 SEC("lsm/path_unlink")
@@ -245,18 +246,18 @@ int BPF_PROG(restricted_path_rename, const struct path *old_dir, struct dentry *
 SEC("lsm/file_receive")
 int BPF_PROG(restricted_file_receive, struct file *file)
 {
-	PROG_CODE
+	PROG_CODE(4)
 }
 
 SEC("lsm/mmap_file")
 int BPF_PROG(restricted_mmap_file, struct file *file, unsigned long reqprot,
              unsigned long prot, unsigned long flags)
 {
-	PROG_CODE
+	PROG_CODE(0)
 }
 
 SEC("lsm/file_ioctl")
 int BPF_PROG(restricted_file_ioctl, struct file *file, unsigned int cmd, unsigned long arg)
 {
-	PROG_CODE
+	PROG_CODE(0)
 }
