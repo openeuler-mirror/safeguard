@@ -206,9 +206,19 @@ int BPF_PROG(restricted_path_rmdir, const struct path *dir, struct dentry *dentr
 }
 
 SEC("lsm/path_rename")
-int BPF_PROG(restricted_path_rename, const struct path *dir, struct dentry *dentry)
+int BPF_PROG(restricted_path_rename, const struct path *old_dir, struct dentry *old_dentry,
+             const struct path *new_dir, struct dentry *new_dentry, unsigned int flags)
 {
-	PROG_CODE_A
+	struct file_open_audit_event *event = get_event();
+	if (event == NULL) return 0;
+	get_file_info(event);
+	int ret = get_path_perm(event, old_dir, old_dentry);
+	if (ret == 0)
+		ret = get_path_perm(event, new_dir, new_dentry);
+	event->ret = ret;
+	if (ret != 0)
+		bpf_perf_event_output((void *)ctx, &fileopen_events, BPF_F_CURRENT_CPU, event, sizeof(*event));
+	return ret > 0 ? 0 : ret;
 }
 
 SEC("lsm/file_receive")
