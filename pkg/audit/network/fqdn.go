@@ -132,6 +132,7 @@ func (r *DefaultResolver) ResolveContext(ctx context.Context, host string, recor
 	if r == nil || r.config == nil || r.client == nil {
 		return nil, errors.New("DNS resolver is not initialized")
 	}
+	parentCtx := ctx
 	ctx, cancel := context.WithTimeout(ctx, r.queryClient().Timeout)
 	defer cancel()
 	message := new(dns.Msg)
@@ -140,7 +141,7 @@ func (r *DefaultResolver) ResolveContext(ctx context.Context, host string, recor
 	res, err := r.exchange(ctx, message)
 
 	if err != nil {
-		log.Error(err)
+		logRefreshError(parentCtx, err)
 		return nil, err
 	}
 
@@ -280,9 +281,7 @@ func (mgr *Manager) AsyncResolve() {
 			var retry refreshRetry
 			for mgr.dnsContext.Err() == nil {
 				ttl, err := mgr.resolveAndUpdateAllowedFQDNList(domainName, dns.TypeA)
-				if err != nil {
-					log.Error(err)
-				}
+				logRefreshError(mgr.dnsContext, err)
 				waitRefresh(mgr.dnsContext, retry.next(ttl, err))
 			}
 		}(allowedDomain)
@@ -292,9 +291,7 @@ func (mgr *Manager) AsyncResolve() {
 			var retry refreshRetry
 			for mgr.dnsContext.Err() == nil {
 				ttl, err := mgr.resolveAndUpdateAllowedFQDNList(domainName, dns.TypeAAAA)
-				if err != nil {
-					log.Error(err)
-				}
+				logRefreshError(mgr.dnsContext, err)
 				waitRefresh(mgr.dnsContext, retry.next(ttl, err))
 			}
 		}(allowedDomain)
@@ -306,9 +303,7 @@ func (mgr *Manager) AsyncResolve() {
 			var retry refreshRetry
 			for mgr.dnsContext.Err() == nil {
 				ttl, err := mgr.resolveAndUpdateDeniedFQDNList(domainName, dns.TypeA)
-				if err != nil {
-					log.Error(err)
-				}
+				logRefreshError(mgr.dnsContext, err)
 				waitRefresh(mgr.dnsContext, retry.next(ttl, err))
 			}
 		}(deniedDomain)
@@ -318,12 +313,16 @@ func (mgr *Manager) AsyncResolve() {
 			var retry refreshRetry
 			for mgr.dnsContext.Err() == nil {
 				ttl, err := mgr.resolveAndUpdateDeniedFQDNList(domainName, dns.TypeAAAA)
-				if err != nil {
-					log.Error(err)
-				}
+				logRefreshError(mgr.dnsContext, err)
 				waitRefresh(mgr.dnsContext, retry.next(ttl, err))
 			}
 		}(deniedDomain)
+	}
+}
+
+func logRefreshError(ctx context.Context, err error) {
+	if err != nil && !(ctx.Err() != nil && errors.Is(err, ctx.Err())) {
+		log.Error(err)
 	}
 }
 
