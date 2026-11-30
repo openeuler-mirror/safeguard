@@ -3,6 +3,7 @@ package network
 import (
 	"encoding/binary"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"unsafe"
@@ -11,6 +12,27 @@ import (
 type networkConfigProbe struct {
 	writes int
 	value  [MAP_SIZE]byte
+}
+
+type failingNetworkRuleMap struct{ err error }
+
+func (failingNetworkRuleMap) KeySize() int                       { return 4 }
+func (failingNetworkRuleMap) ValueSize() int                     { return 4 }
+func (m failingNetworkRuleMap) Update(_, _ unsafe.Pointer) error { return m.err }
+
+func TestNetworkRuleWriteError(t *testing.T) {
+	want := errors.New("map full")
+	err := writeNetworkRule(failingNetworkRuleMap{want}, make([]byte, 4), "uid.deny", uint(1234))
+	if !errors.Is(err, want) || !strings.Contains(err.Error(), "network.uid.deny") || !strings.Contains(err.Error(), "1234") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	err = writeNetworkRule(failingNetworkRuleMap{want}, make([]byte, 4), "command.allow", "curl")
+	if !errors.Is(err, want) || !strings.Contains(err.Error(), "network.command.allow") || !strings.Contains(err.Error(), "curl") {
+		t.Fatalf("unexpected command error: %v", err)
+	}
+	if err := writeNetworkRule(failingNetworkRuleMap{}, make([]byte, 4), "uid.allow", uint(1)); err != nil {
+		t.Fatalf("successful write: %v", err)
+	}
 }
 
 func (*networkConfigProbe) KeySize() int   { return 4 }
