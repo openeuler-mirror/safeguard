@@ -111,7 +111,7 @@ func (this *DNSProxy) ServeDNS(w dns.ResponseWriter, r *dns.Msg) {
 		fqdn := msg.Question[i].Name
 		res, err := this.resolve(fqdn, q.Qtype)
 		if err != nil {
-			log.Error(err)
+			logRefreshError(this.ctx, err)
 			msg.Rcode = dns.RcodeServerFailure
 			continue
 		}
