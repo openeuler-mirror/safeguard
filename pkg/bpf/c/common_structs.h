@@ -71,10 +71,12 @@ struct callback_ctx {
 };
 
 struct file_open_audit_event {
+    u64 destination_inode;
     u64 cgroup;
     u32 pid;
     u32 uid;
     int ret;
+    u32 destination_state;
     char nodename[NEW_UTS_LEN + 1];
     char task[TASK_COMM_LEN];
     char parent_task[TASK_COMM_LEN];

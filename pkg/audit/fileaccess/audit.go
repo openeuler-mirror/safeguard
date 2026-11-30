@@ -32,16 +32,18 @@ const (
 )
 
 type auditLog struct {
-	CGroupID        uint64
-	PID             uint32
-	UID             uint32
-	Ret             int32
-	Nodename        [NEW_UTS_LEN + 1]byte
-	Command         [TASK_COMM_LEN]byte
-	ParentCommand   [TASK_COMM_LEN]byte
-	Path            [PATH_MAX]byte
-	SourcePath      [PATH_MAX]byte
-	DestinationPath [PATH_MAX]byte
+	DestinationInode uint64
+	CGroupID         uint64
+	PID              uint32
+	UID              uint32
+	Ret              int32
+	DestinationState uint32
+	Nodename         [NEW_UTS_LEN + 1]byte
+	Command          [TASK_COMM_LEN]byte
+	ParentCommand    [TASK_COMM_LEN]byte
+	Path             [PATH_MAX]byte
+	SourcePath       [PATH_MAX]byte
+	DestinationPath  [PATH_MAX]byte
 }
 
 func setupBPFProgram(ctx context.Context) (*libbpfgo.Module, error) {
@@ -150,13 +152,26 @@ func newAuditLog(event auditLog) log.RestrictedFileAccessLog {
 	}
 
 	fileAccessLog := log.RestrictedFileAccessLog{
-		AuditEventLog:   auditEvent,
-		Path:            pathToString(event.Path),
-		SourcePath:      pathToString(event.SourcePath),
-		DestinationPath: pathToString(event.DestinationPath),
+		AuditEventLog:    auditEvent,
+		Path:             pathToString(event.Path),
+		SourcePath:       pathToString(event.SourcePath),
+		DestinationPath:  pathToString(event.DestinationPath),
+		DestinationInode: event.DestinationInode,
+		DestinationState: destinationState(event.DestinationState),
 	}
 
 	return fileAccessLog
+}
+
+func destinationState(state uint32) string {
+	switch state {
+	case 1:
+		return "absent"
+	case 2:
+		return "present"
+	default:
+		return "unknown"
+	}
 }
 
 func parseEvent(eventBytes []byte) (auditLog, error) {

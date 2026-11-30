@@ -43,6 +43,8 @@ static struct file_open_audit_event *get_event() {
 }
 
 static __always_inline void get_file_info(struct file_open_audit_event *event){
+    event->destination_inode = 0;
+    event->destination_state = 0;
     event->source_path[0] = 0;
     event->destination_path[0] = 0;
     struct task_struct *current_task = (struct task_struct *)bpf_get_current_task();
@@ -214,6 +216,14 @@ int BPF_PROG(restricted_path_rename, const struct path *old_dir, struct dentry *
 	struct file_open_audit_event *event = get_event();
 	if (event == NULL) return 0;
 	get_file_info(event);
+	struct inode *inode = NULL;
+	if (!BPF_CORE_READ_INTO(&inode, new_dentry, d_inode)) {
+		if (!inode) {
+			event->destination_state = 1;
+		} else if (!BPF_CORE_READ_INTO(&event->destination_inode, inode, i_ino)) {
+			event->destination_state = 2;
+		}
+	}
 	event->path[0] = 0;
 	int ret = get_path_perm(event, old_dir, old_dentry);
 	bpf_probe_read(event->source_path, sizeof(event->source_path), event->path);
