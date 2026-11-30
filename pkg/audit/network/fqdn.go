@@ -83,7 +83,8 @@ func (r *DefaultResolver) exchange(ctx context.Context, message *dns.Msg) (*dns.
 		if res.Truncated {
 			client := r.queryClient()
 			if client.Net != "" && !strings.HasPrefix(client.Net, "udp") {
-				return nil, errors.New("truncated TCP DNS response")
+				failures = append(failures, fmt.Sprintf("%s: truncated TCP DNS response", server))
+				continue
 			}
 			client.Net = strings.Replace(client.Net, "udp", "tcp", 1)
 			if client.Net == "" {
