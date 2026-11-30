@@ -441,6 +441,7 @@ func (m *Manager) setDeniedCIDRList() error {
 func (m *Manager) initDomainList() error {
 	for _, domain := range m.config.RestrictedNetworkConfig.Domain.Deny {
 		answer, err := m.ResolveAddressv4(domain)
+		ipv4Err := err
 		if err != nil {
 			log.Debug(fmt.Sprintf("%s (A) resolve failed. %s\n", domain, err))
 		} else {
@@ -453,6 +454,7 @@ func (m *Manager) initDomainList() error {
 		answer, err = m.ResolveAddressv6(domain)
 		if err != nil {
 			log.Debug(fmt.Sprintf("%s (AAAA) resolve failed. %s\n", domain, err))
+			warnUnresolvedDomain(domain, ipv4Err, err)
 			continue
 		}
 
@@ -465,6 +467,7 @@ func (m *Manager) initDomainList() error {
 
 	for _, domain := range m.config.RestrictedNetworkConfig.Domain.Allow {
 		answer, err := m.ResolveAddressv4(domain)
+		ipv4Err := err
 		if err != nil {
 			log.Debug(fmt.Sprintf("%s (A) resolve failed. %s\n", domain, err))
 		} else {
@@ -477,6 +480,7 @@ func (m *Manager) initDomainList() error {
 		answer, err = m.ResolveAddressv6(domain)
 		if err != nil {
 			log.Debug(fmt.Sprintf("%s (AAAA) resolve failed. %s\n", domain, err))
+			warnUnresolvedDomain(domain, ipv4Err, err)
 			continue
 		}
 
@@ -488,6 +492,12 @@ func (m *Manager) initDomainList() error {
 	}
 
 	return nil
+}
+
+func warnUnresolvedDomain(domain string, ipv4Err, ipv6Err error) {
+	if ipv4Err != nil && ipv6Err != nil {
+		log.Logger.Warnf("network domain %q has no resolved addresses at startup (A: %v; AAAA: %v)", domain, ipv4Err, ipv6Err)
+	}
 }
 
 func (m *Manager) updateAllowedFQDNist(answer *DNSAnswer) error {
