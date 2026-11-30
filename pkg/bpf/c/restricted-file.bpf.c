@@ -45,6 +45,7 @@ static struct file_open_audit_event *get_event() {
 static __always_inline void get_file_info(struct file_open_audit_event *event){
     event->destination_inode = 0;
     event->destination_state = 0;
+    event->operation = 0;
     event->source_path[0] = 0;
     event->destination_path[0] = 0;
     struct task_struct *current_task = (struct task_struct *)bpf_get_current_task();
@@ -173,11 +174,12 @@ static __always_inline int get_path_perm(struct file_open_audit_event *event, co
 		if (ret > 0) ret = 0; \
 	    return ret;
 
-#define PROG_CODE_A \
+#define PROG_CODE_A(OPERATION) \
 		int ret = 0; \
 	    struct file_open_audit_event *event = get_event(); \
 	    if (event == NULL) { return 0; } \
 	    get_file_info(event); \
+	    event->operation = OPERATION; \
 	    ret = get_path_perm(event, dir, dentry); \
 	    event->ret = ret; \
 	    if (ret != 0) \
@@ -200,13 +202,13 @@ int BPF_PROG(restricted_file_truncate, struct file *file)
 SEC("lsm/path_unlink")
 int BPF_PROG(restricted_path_unlink, const struct path *dir, struct dentry *dentry)
 {
-	PROG_CODE_A
+	PROG_CODE_A(1)
 }
 
 SEC("lsm/path_rmdir")
 int BPF_PROG(restricted_path_rmdir, const struct path *dir, struct dentry *dentry)
 {
-	PROG_CODE_A
+	PROG_CODE_A(2)
 }
 
 SEC("lsm/path_rename")
