@@ -3,6 +3,7 @@ package fileaccess
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -24,3 +25,9 @@ func TestParseEvent_ShortBytes(t *testing.T) {
 	assert.Error(t, err)
 }
 
+func TestParseEvent_EmptyFrame(t *testing.T) {
+	_, err := parseEvent(nil)
+	assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	_, err = parseEvent([]byte{})
+	assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
+}

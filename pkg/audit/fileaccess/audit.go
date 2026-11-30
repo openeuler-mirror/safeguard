@@ -203,6 +203,10 @@ func parseEvent(eventBytes []byte) (auditLog, error) {
 	buf := bytes.NewBuffer(eventBytes)
 	var event auditLog
 	err := binary.Read(buf, binary.LittleEndian, &event)
+	if err == io.EOF {
+		// An empty event is a truncated frame, not the end of the channel.
+		return auditLog{}, io.ErrUnexpectedEOF
+	}
 	if err != nil {
 		return auditLog{}, err
 	}
