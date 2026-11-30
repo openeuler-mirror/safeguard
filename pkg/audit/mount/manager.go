@@ -115,12 +115,21 @@ func (m *Manager) SetConfigToMap() error {
 		key := uint32(i)
 		value := make([]byte, PATH_MAX)
 		copy(value, normalizeMountSource(path))
-		err = map_denied_source_paths.Update(unsafe.Pointer(&key), unsafe.Pointer(&value[0]))
+		err = writeMountSourceRule(map_denied_source_paths, &key, value, path)
 		if err != nil {
 			return err
 		}
 	}
 
+	return nil
+}
+
+func writeMountSourceRule(m interface {
+	Update(unsafe.Pointer, unsafe.Pointer) error
+}, key *uint32, value []byte, path string) error {
+	if err := m.Update(unsafe.Pointer(key), unsafe.Pointer(&value[0])); err != nil {
+		return fmt.Errorf("write mount.deny rule %q: %w", path, err)
+	}
 	return nil
 }
 

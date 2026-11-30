@@ -3,6 +3,7 @@ package mount
 import (
 	"encoding/binary"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"unsafe"
@@ -11,6 +12,22 @@ import (
 type mountConfigProbe struct {
 	writes int
 	value  [12]byte
+}
+
+type failingMountRuleMap struct{ err error }
+
+func (m failingMountRuleMap) Update(_, _ unsafe.Pointer) error { return m.err }
+
+func TestMountSourceRuleWriteError(t *testing.T) {
+	want := errors.New("map full")
+	key := uint32(0)
+	err := writeMountSourceRule(failingMountRuleMap{want}, &key, make([]byte, PATH_MAX), "/dev/example")
+	if !errors.Is(err, want) || !strings.Contains(err.Error(), "/dev/example") || !strings.Contains(err.Error(), "mount.deny") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := writeMountSourceRule(failingMountRuleMap{}, &key, make([]byte, PATH_MAX), "/dev/example"); err != nil {
+		t.Fatalf("successful write: %v", err)
+	}
 }
 
 func (*mountConfigProbe) KeySize() int   { return 4 }
