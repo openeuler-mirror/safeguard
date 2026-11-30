@@ -78,6 +78,8 @@ struct file_open_audit_event {
     int ret;
     u32 destination_state;
     u32 operation;
+    u32 destination_dev;
+    u32 destination_dev_ok;
     char nodename[NEW_UTS_LEN + 1];
     char task[TASK_COMM_LEN];
     char parent_task[TASK_COMM_LEN];

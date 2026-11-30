@@ -27,7 +27,7 @@ func TestRestrictedFileAccessLog_RenameFields(t *testing.T) {
 	Logger = logrus.NewEntry(backend)
 	for _, operation := range []string{"rename", "open"} {
 		output.Reset()
-		event := RestrictedFileAccessLog{Operation: operation, SourcePath: "/old", DestinationPath: "/new"}
+		event := RestrictedFileAccessLog{Operation: operation, SourcePath: "/old", DestinationPath: "/new", DestinationDev: 42, DestinationDevOK: true}
 		event.Info()
 		var fields map[string]interface{}
 		assert.NoError(t, json.Unmarshal(output.Bytes(), &fields))
@@ -36,9 +36,11 @@ func TestRestrictedFileAccessLog_RenameFields(t *testing.T) {
 			assert.Equal(t, "/old", fields["SourcePath"])
 			assert.Equal(t, "/new", fields["DestinationPath"])
 			assert.Contains(t, fields, "DestinationState")
+			assert.Equal(t, float64(42), fields["DestinationDevice"])
 		} else {
 			assert.NotContains(t, fields, "SourcePath")
 			assert.NotContains(t, fields, "DestinationState")
+			assert.NotContains(t, fields, "DestinationDevice")
 		}
 	}
 }
