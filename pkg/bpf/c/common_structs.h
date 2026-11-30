@@ -79,7 +79,9 @@ struct file_open_audit_event {
     char task[TASK_COMM_LEN];
     char parent_task[TASK_COMM_LEN];
     unsigned char path[NAME_MAX];
-}; //512 stack size restrict, now [479 - 64(cgroup) + 32(uid)] + other_stack
+    unsigned char source_path[NAME_MAX];
+    unsigned char destination_path[NAME_MAX];
+};
 
 struct fileopen_safeguard_config {
     u32 mode;

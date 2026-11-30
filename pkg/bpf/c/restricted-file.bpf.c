@@ -43,6 +43,8 @@ static struct file_open_audit_event *get_event() {
 }
 
 static __always_inline void get_file_info(struct file_open_audit_event *event){
+    event->source_path[0] = 0;
+    event->destination_path[0] = 0;
     struct task_struct *current_task = (struct task_struct *)bpf_get_current_task();
     struct task_struct *parent_task = BPF_CORE_READ(current_task, real_parent);
 
@@ -212,9 +214,16 @@ int BPF_PROG(restricted_path_rename, const struct path *old_dir, struct dentry *
 	struct file_open_audit_event *event = get_event();
 	if (event == NULL) return 0;
 	get_file_info(event);
+	event->path[0] = 0;
 	int ret = get_path_perm(event, old_dir, old_dentry);
-	if (ret == 0)
-		ret = get_path_perm(event, new_dir, new_dentry);
+	bpf_probe_read(event->source_path, sizeof(event->source_path), event->path);
+	event->path[0] = 0;
+	int new_ret = get_path_perm(event, new_dir, new_dentry);
+	bpf_probe_read(event->destination_path, sizeof(event->destination_path), event->path);
+	if (ret != 0)
+		bpf_probe_read(event->path, sizeof(event->path), event->source_path);
+	else
+		ret = new_ret;
 	event->ret = ret;
 	if (ret != 0)
 		bpf_perf_event_output((void *)ctx, &fileopen_events, BPF_F_CURRENT_CPU, event, sizeof(*event));

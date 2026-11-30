@@ -168,7 +168,9 @@ type RestrictedNetworkLog struct {
 // RestrictedFileAccessLog represents a file access restriction event.
 type RestrictedFileAccessLog struct {
 	AuditEventLog
-	Path string
+	Path            string
+	SourcePath      string
+	DestinationPath string
 }
 
 // RestrictedMountLog represents a mount restriction event.
@@ -214,9 +216,11 @@ func (l *RestrictedFileAccessLog) Info() {
 				return u.Username
 			}
 		}(l.UID),
-		"Comm":       l.Comm,
-		"ParentComm": l.ParentComm,
-		"Path":       l.Path,
+		"Comm":            l.Comm,
+		"ParentComm":      l.ParentComm,
+		"Path":            l.Path,
+		"SourcePath":      l.SourcePath,
+		"DestinationPath": l.DestinationPath,
 	}).Info("File access is trapped in th filter.")
 }
 

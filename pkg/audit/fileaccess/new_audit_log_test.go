@@ -19,3 +19,14 @@ func TestNewAuditLog_BlockedEvent(t *testing.T) {
 	assert.Equal(t, "/etc/passwd", result.Path)
 	assert.Equal(t, uint32(1234), result.PID)
 }
+
+func TestNewAuditLog_RenamePaths(t *testing.T) {
+	var event auditLog
+	copy(event.Path[:], "/blocked/old")
+	copy(event.SourcePath[:], "/blocked/old")
+	copy(event.DestinationPath[:], "/allowed/new")
+	result := newAuditLog(event)
+	assert.Equal(t, "/blocked/old", result.Path)
+	assert.Equal(t, "/blocked/old", result.SourcePath)
+	assert.Equal(t, "/allowed/new", result.DestinationPath)
+}
