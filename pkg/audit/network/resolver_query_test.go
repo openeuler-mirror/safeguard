@@ -295,6 +295,30 @@ func TestResolverTruncatedTCPRetry(t *testing.T) {
 	}
 }
 
+func TestResolverTruncatedTCPTriesNextUpstream(t *testing.T) {
+	var queries int32
+	r := localResolver(t, func(dns.ResponseWriter, *dns.Msg) {})
+	listener, err := net.Listen("tcp", net.JoinHostPort(r.config.Servers[0], r.config.Port))
+	require.NoError(t, err)
+	server := &dns.Server{Listener: listener, Handler: dns.HandlerFunc(func(w dns.ResponseWriter, q *dns.Msg) {
+		response := new(dns.Msg)
+		response.SetReply(q)
+		response.Truncated = atomic.AddInt32(&queries, 1) == 1
+		if !response.Truncated {
+			response.Answer = []dns.RR{&dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 60}, A: net.IPv4(192, 0, 2, 1)}}
+		}
+		w.WriteMsg(response)
+	})}
+	go server.ActivateAndServe()
+	t.Cleanup(func() { server.Shutdown() })
+	r.config.Servers = []string{"127.0.0.1", "127.0.0.1"}
+	r.client.Net = "tcp"
+	answer, err := r.Resolve("tcp.example", dns.TypeA)
+	require.NoError(t, err)
+	require.Len(t, answer.Addresses, 1)
+	require.Equal(t, int32(2), atomic.LoadInt32(&queries))
+}
+
 func TestResolverMinimumRelevantTTL(t *testing.T) {
 	for _, tc := range []struct {
 		ttl     uint32
