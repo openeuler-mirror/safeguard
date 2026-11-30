@@ -174,6 +174,8 @@ type RestrictedFileAccessLog struct {
 	DestinationInode uint64
 	DestinationState string
 	Operation        string
+	DestinationDev   uint32
+	DestinationDevOK bool
 }
 
 // RestrictedMountLog represents a mount restriction event.
@@ -229,6 +231,9 @@ func (l *RestrictedFileAccessLog) Info() {
 		fields["DestinationPath"] = l.DestinationPath
 		fields["DestinationInode"] = l.DestinationInode
 		fields["DestinationState"] = l.DestinationState
+		if l.DestinationDevOK {
+			fields["DestinationDevice"] = l.DestinationDev
+		}
 	}
 	Logger.WithFields(fields).Info("File access is trapped in th filter.")
 }

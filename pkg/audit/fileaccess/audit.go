@@ -39,6 +39,8 @@ type auditLog struct {
 	Ret              int32
 	DestinationState uint32
 	Operation        uint32
+	DestinationDev   uint32
+	DestinationDevOK uint32
 	Nodename         [NEW_UTS_LEN + 1]byte
 	Command          [TASK_COMM_LEN]byte
 	ParentCommand    [TASK_COMM_LEN]byte
@@ -160,6 +162,8 @@ func newAuditLog(event auditLog) log.RestrictedFileAccessLog {
 		DestinationInode: event.DestinationInode,
 		DestinationState: destinationState(event.DestinationState),
 		Operation:        fileOperation(event.Operation),
+		DestinationDev:   event.DestinationDev,
+		DestinationDevOK: event.DestinationDevOK != 0,
 	}
 
 	return fileAccessLog

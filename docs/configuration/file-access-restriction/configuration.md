@@ -28,6 +28,9 @@ For a rename event, `Path` identifies the path responsible for the denial, while
 `SourcePath` and `DestinationPath` identify both endpoints. `DestinationState`
 and `DestinationInode` describe the target entry at the time of the hook;
 the inode is meaningful only when the state is `present`.
+When available, `DestinationDevice` contains the kernel device number for the
+target inode's filesystem; combine it with `DestinationInode` to identify the
+entry within the context of that filesystem.
 Check either example with `safeguard controller validate --config <path>` before applying it.
 
 !!! warning
